@@ -139,6 +139,16 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
           <option value="4.33">Semanal</option>
         </select>
       </div>
+      <div class="field">
+        <label for="days">Dias de uso do plano</label>
+        <input id="days" type="number" value="30" min="1" step="1">
+        <span class="hint">Use 30 para o mês cheio ou o número de dias do trial. Coletas, créditos, infra e suporte são proporcionais aos dias.</span>
+      </div>
+      <div class="field">
+        <span class="label" id="period-label">Custo total no período</span>
+        <output id="period-cost" class="calcout" aria-labelledby="period-label" aria-live="polite">—</output>
+        <span class="hint" id="period-hint">—</span>
+      </div>
 
       <div class="field full" role="group" aria-labelledby="engines-label">
         <span class="label" id="engines-label">Motores de IA do plano</span>
@@ -152,12 +162,12 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
 
       <div class="field">
         <label for="reps">Repetições por coleta</label>
-        <input id="reps" type="number" value="3" min="1" step="1">
+        <input id="reps" type="number" value="1" min="1" step="1">
         <span class="hint">Quantas vezes cada prompt roda em cada motor, a cada coleta.</span>
       </div>
       <div class="field">
         <label for="credits">Créditos do plano / mês</label>
-        <input id="credits" type="number" value="1300" min="0">
+        <input id="credits" type="number" value="500" min="0">
         <span class="hint">Créditos da plataforma. Consumo por ação: conversa de chat 2, artigo completo 5 (esboço 1 + artigo 4), regeneração 4, prompt salvo do Advanced 1.</span>
                 <span class="hint">Preço efetivo por crédito no plano: <b id="credit-price">—</b> (avulso: R$ 0,50).</span>
       </div>
@@ -166,7 +176,7 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
 
   <section class="panel">
     <h2>02 · Premissas internas editáveis</h2>
-    <p class="hint">Custos medidos em setembro de 2026 a partir de amostras reais, pelo percentil 90 das respostas (9 em cada 10 respostas custam até esse valor). Gemini com preço de 2027 e margem de 1,5×, DeepSeek no horário de pico e Perplexity no contexto de busca mais baixo, a confirmar com o time.</p>
+    <p class="hint">Custos medidos em setembro de 2026 a partir de amostras reais, pelo percentil 90 das respostas (9 em cada 10 respostas custam até esse valor). Gemini com preço de 2027 e margem de 1,5×, e DeepSeek no horário de pico. Desde 30/11/2026, o ChatGPT roda no gpt-6-luna sem raciocínio e sem busca, e a Perplexity no perplexity/sonar pela Agent API, com o custo por coleta medido pelo time (IT-4010).</p>
 
     <h3>Custo por coleta de cada motor (US$)</h3>
     <div class="tablewrap">
@@ -184,8 +194,8 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
       </div>
       <div class="field">
         <label for="fx">Câmbio (R$ por US$)</label>
-        <input id="fx" type="number" value="5.40" min="0" step="0.01">
-        <span class="hint">Dólar comercial a R$ 5,10 em 22/09/2026, com cerca de 6% de folga para spread do cartão e oscilação. Revise a cada mês.</span>
+        <input id="fx" type="number" value="6.02" min="0" step="0.01">
+        <span class="hint">Dólar comercial a R$ 5,71 em 04/12/2026 + 5,5% de spread do cartão, medido na fatura de novembro. O IOF já está nos tributos abaixo. Revise a cada mês.</span>
       </div>
       <div class="field">
         <label for="fxtax">Tributos sobre serviços do exterior (%)</label>
@@ -198,8 +208,17 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
         <span class="hint">Impostos sobre o valor cobrado do cliente, na nota fiscal. O percentual depende do regime tributário da empresa. Valor do modelo original, a confirmar com o contador.</span>
       </div>
       <div class="field">
-        <label for="gateway">Gateway (%)</label>
-        <input id="gateway" type="number" value="4" min="0" max="100" step="0.5">
+        <label for="paymethod">Forma de pagamento</label>
+        <select id="paymethod">
+          <option value="boleto" selected>Boleto</option>
+          <option value="cartao">Cartão de crédito</option>
+        </select>
+        <span class="hint"><b>Boleto:</b> tarifa fixa de poucos reais por boleto pago, desprezível num plano Enterprise (0%). <b>Cartão de crédito:</b> a operadora retém cerca de 4% de cada cobrança.</span>
+      </div>
+      <div class="field">
+        <label for="gateway">Custo de cobrança (%)</label>
+        <input id="gateway" type="number" value="0" min="0" max="100" step="0.5">
+        <span class="hint">Preenchido pela forma de pagamento. Pode ser ajustado se o contrato com o banco ou a operadora for diferente.</span>
       </div>
       <div class="field">
         <label for="infra">Infra base (R$/mês)</label>
@@ -226,19 +245,19 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
   <section class="panel">
     <h2>03 · Resultado da simulação</h2>
     <div class="kpis">
-      <div class="kpi"><span>Preço mensal ofertado</span><b id="net">—</b></div>
+      <div class="kpi"><span>Preço ofertado no período</span><b id="net">—</b></div>
       <div class="kpi"><span>Margem de contribuição</span><b id="marg">—</b></div>
       <div class="kpi"><span>Preço mínimo econômico</span><b id="floor">—</b></div>
       <div class="kpi"><span>Desconto máximo pela margem</span><b id="maxdisc">—</b></div>
     </div>
     <div id="status" class="status" role="status" aria-live="polite">—</div>
     <div class="bar"></div>
-    <h2>04 · Memória de cálculo mensal</h2>
+    <h2 id="ledger-title">04 · Memória de cálculo</h2>
     <div id="ledger"></div>
     <div class="bar"></div>
     <h2>05 · Limites e escopo</h2>
-    <div class="notice">Margem de contribuição = (mensalidade com desconto – impostos – gateway – custos variáveis de uso – infraestrutura – suporte) ÷ mensalidade com desconto. <b>Não é lucro líquido:</b> não inclui CAC, comissões, pessoal fixo, implantação nem despesas corporativas. O piso não é preço de mercado nem política comercial aprovada.</div>
-    <div class="notice">A margem de 1,5× cobre o raciocínio do Gemini e o contexto do chat e do IdealAgent, que não aparecem nas respostas medidas, até termos o consumo real de produção. Os demais motores não têm esse custo oculto enquanto o raciocínio e a busca na web estiverem desligados. Se isso mudar, ou se o ChatGPT trocar de modelo, os custos precisam ser revistos. Preços de fornecedores consultados em 23/09/2026 e sujeitos a mudança.</div>
+    <div class="notice">Margem de contribuição = (mensalidade com desconto – impostos – custo de cobrança – custos variáveis de uso – infraestrutura – suporte) ÷ mensalidade com desconto. <b>Não é lucro líquido:</b> não inclui CAC, comissões, pessoal fixo, implantação nem despesas corporativas. O piso não é preço de mercado nem política comercial aprovada.</div>
+    <div class="notice">A margem de 1,5× cobre o raciocínio do Gemini e o contexto do chat e do IdealAgent, que não aparecem nas respostas medidas, até termos o consumo real de produção. Os demais motores não têm esse custo oculto enquanto o raciocínio e a busca na web estiverem desligados. Se a busca for ligada em algum plano, ou se um modelo for trocado, os custos precisam ser revistos. Preços de fornecedores revisados em 04/12/2026 e sujeitos a mudança.</div>
     <div class="controls">
       <button type="button" class="btn" onclick="window.print()">Imprimir / salvar proposta em PDF</button>
       <button type="button" class="btn secondary" onclick="location.reload()">Restaurar parâmetros</button>
@@ -251,11 +270,11 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
 
 <script>
 const ENGINES=[
-  {id:'chatgpt',   name:'ChatGPT',            code:'GPT', cost:0.00020, on:true},
+  {id:'chatgpt',   name:'ChatGPT',            code:'GPT', cost:0.00017, on:true},
   {id:'aio',       name:'Google AI Overview', code:'AIO', cost:0.00295, on:true},
   {id:'aimode',    name:'Google AI Mode',     code:'AIM', cost:0.00295, on:true},
   {id:'gemini',    name:'Gemini',             code:'GEM', cost:0.01175, on:true},
-  {id:'perplexity',name:'Perplexity',         code:'PPX', cost:0.00554, on:true},
+  {id:'perplexity',name:'Perplexity',         code:'PPX', cost:0.00600, on:true},
   {id:'claude',    name:'Claude',             code:'CLD', cost:0.00490, on:true},
   {id:'grok',      name:'Grok',               code:'GRK', cost:0.00198, on:true},
   {id:'deepseek',  name:'DeepSeek',           code:'DSK', cost:0.00070, on:true}
@@ -283,18 +302,19 @@ ENGINES.forEach(e=>{
 $('all').addEventListener('click',()=>{ENGINES.forEach(e=>{e.on=true;$('eng-'+e.id).setAttribute('aria-pressed',true)});calc();});
 $('none').addEventListener('click',()=>{ENGINES.forEach(e=>{e.on=false;$('eng-'+e.id).setAttribute('aria-pressed',false)});calc();});
 
-const ids=['discount','prompts','freq','reps','credits','cc','fx','fxtax','tax','gateway','infra','support','margin','manager'];
+const ids=['discount','prompts','freq','days','reps','credits','cc','fx','fxtax','tax','gateway','infra','support','margin','manager'];
 
 function calc(){
   const discount=v('discount')/100;
   const fxEff=v('fx')*(1+v('fxtax')/100);
-  const collections=v('prompts')*v('reps')*v('freq');
+  const factor=v('days')/30;
+  const collections=v('prompts')*v('reps')*v('freq')*factor;
   const rate=v('tax')/100+v('gateway')/100, min=v('margin')/100;
   const sel=ENGINES.filter(e=>e.on);
   const perEngine=sel.map(e=>({name:e.name,value:e.cost*fxEff*collections}));
   const monitor=perEngine.reduce((a,b)=>a+b.value,0);
-  const credits=v('credits')*v('cc')*fxEff;
-  const infra=v('infra'), support=v('support');
+  const credits=v('credits')*factor*v('cc')*fxEff;
+  const infra=v('infra')*factor, support=v('support')*factor;
   const fixed=monitor+credits+infra+support;
   const floor=1-rate-min>0?fixed/(1-rate-min):NaN;
   const base=Number.isFinite(floor)?Math.ceil(floor/10)*10:NaN;
@@ -308,7 +328,7 @@ function calc(){
   ENGINES.forEach(e=>{$('co-'+e.id).textContent=unit(e.cost*fxEff*v('reps'))+' por prompt'});
   $('engine-count').textContent=sel.length===1?'1 motor selecionado':`${sel.length} motores selecionados`;
 
-  const valid=Number.isFinite(base)&&base>0&&discount>=0&&discount<1&&v('prompts')>0&&v('reps')>=1&&sel.length>0&&v('fx')>0
+  const valid=Number.isFinite(base)&&base>0&&discount>=0&&discount<1&&v('prompts')>0&&v('reps')>=1&&v('days')>=1&&sel.length>0&&v('fx')>0
     &&ids.every(id=>Number.isFinite(v(id))&&v(id)>=0)&&ENGINES.every(e=>Number.isFinite(e.cost)&&e.cost>=0)
     &&rate+min<1&&v('manager')<=99;
 
@@ -320,6 +340,9 @@ function calc(){
   else if(discount<=v('manager')/100){status='APROVAÇÃO DO GESTOR · Desconto dentro da faixa provisória';cls='warn'}
   else{status='APROVAÇÃO DA DIRETORIA · Desconto acima do teto gerencial provisório';cls='warn'}
 
+  $('period-cost').textContent=money(fixed);
+  $('period-hint').textContent=`Quanto a Ideal Track gasta em ${n(v('days'))} ${v('days')==1?'dia':'dias'} com este setting, sem impostos e custo de cobrança sobre a venda. É o custo de um trial.`;
+  $('ledger-title').textContent=`04 · Memória de cálculo (${n(v('days'))} ${v('days')==1?'dia':'dias'})`;
   $('net').textContent=money(price);
   $('marg').textContent=pct(margin);
   $('floor').textContent=money(floor);
@@ -329,21 +352,24 @@ function calc(){
 
   $('ledger').innerHTML=
     line('Prompts do plano',n(v('prompts')))+
-    line('Coletas/mês = prompts × repetições × frequência',n(collections))+
-    line('Respostas/mês = coletas × motores',n(collections*sel.length))+
-    line('Valor sugerido do plano',money(base))+line('Receita bruta mensal proposta (com desconto)',money(price))+
-    line('Impostos e gateway',money(tax))+
+    line('Coletas no período = prompts × repetições × frequência × dias ÷ 30',n(collections))+
+    line('Respostas no período = coletas × motores',n(collections*sel.length))+
+    line('Valor sugerido do plano',money(base))+
+    line(`Créditos do plano (${n(v('credits')*factor)} × ${money(creditPrice)}; avulso R$ 0,50)`,money(creditPrice*v('credits')*factor),'sub')+
+    line('Receita bruta proposta no período (com desconto)',money(price))+
+    line('Impostos e custo de cobrança',money(tax))+
     line('Monitoramento',money(monitor))+
     perEngine.map(p=>line(p.name,money(p.value),'sub')).join('')+
-    line(`Custo dos créditos do plano (${n(v('credits'))} × ${unit(v('cc')*fxEff)})`,money(credits))+
-    line('Preço efetivo do crédito no plano (avulso: R$ 0,50)',money(creditPrice),'sub')+
+    line('Custo dos créditos do plano',money(credits))+
     line('Infraestrutura',money(infra))+
     line('Suporte',money(support))+
+    line('Custo para a Ideal Track (sem impostos de venda)',money(fixed))+
     line('Custos totais',money(total))+
-    line('Contribuição mensal',money(contribution))+
+    line('Contribuição no período',money(contribution))+
     line('Margem de contribuição',pct(margin),'total');
 }
 ids.forEach(id=>$(id).addEventListener('input',calc));
+$('paymethod').addEventListener('change',()=>{$('gateway').value=$('paymethod').value==='cartao'?4:0;calc();});
 calc();
 </script>
 </body>
