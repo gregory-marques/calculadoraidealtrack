@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ideal Track | Precificação Enterprise</title>
+<meta name="claude:search" content="Calculadora interna de precificação de planos Enterprise. O usuário escolhe motores de IA, prompts, frequência, busca na web, créditos e dias de uso, e recebe o valor sugerido do plano pela margem mínima, com memória de cálculo. Painéis claros com campos de formulário e indicadores, como uma planilha de cotação.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;650;750&display=swap" rel="stylesheet">
@@ -35,6 +36,7 @@ h3{font-size:14px;margin:18px 0 8px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .field{display:flex;flex-direction:column;gap:6px}
 label,.label{font-size:13px;font-weight:650}
+output.calcout.fixedval{color:var(--ink-strong);font-weight:650}
 output.calcout{display:block;border:1px solid var(--input-line);border-radius:8px;padding:11px;font-size:15px;font-weight:750;color:var(--brand-ink);background:var(--kpi);font-variant-numeric:tabular-nums}
 input,select{width:100%;border:1px solid var(--input-line);border-radius:8px;padding:11px;font-size:15px;color:var(--ink-strong);background:var(--input);font-family:inherit}
 input:focus,select:focus{outline:2px solid #3065df55;border-color:var(--focus)}
@@ -60,8 +62,9 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .costs{width:100%;border-collapse:collapse;font-size:13px}
 .costs th{text-align:left;font-weight:650;color:var(--muted);font-size:12px;padding:0 0 6px}
 .costs td{padding:5px 0;border-top:1px solid var(--line-soft);vertical-align:middle}
-.costs td:last-child{width:130px}
-.costs input{padding:7px 9px;font-size:14px}
+
+.costs td.num{font-variant-numeric:tabular-nums;width:130px}
+
 .tablewrap{overflow-x:auto}
 
 /* Resultado */
@@ -161,6 +164,14 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
       </div>
 
       <div class="field">
+        <label for="websearch">Busca na web</label>
+        <select id="websearch">
+          <option value="off" selected>Desligada</option>
+          <option value="on">Ligada</option>
+        </select>
+        <span class="hint" id="websearch-hint">—</span>
+      </div>
+      <div class="field">
         <label for="reps">Repetições por coleta</label>
         <input id="reps" type="number" value="1" min="1" step="1">
         <span class="hint">Quantas vezes cada prompt roda em cada motor, a cada coleta.</span>
@@ -176,20 +187,21 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
 
   <section class="panel">
     <h2>02 · Premissas internas editáveis</h2>
-    <p class="hint">Custos medidos em setembro de 2026 a partir de amostras reais, pelo percentil 90 das respostas (9 em cada 10 respostas custam até esse valor). Gemini com preço de 2027 e margem de 1,5×, e DeepSeek no horário de pico. Desde 30/11/2026, o ChatGPT roda no gpt-6-luna sem raciocínio e sem busca, e a Perplexity no perplexity/sonar pela Agent API, com o custo por coleta medido pelo time (IT-4010).</p>
+    <p class="hint">Custos medidos em setembro de 2026 a partir de amostras reais, pelo percentil 90 das respostas (9 em cada 10 respostas custam até esse valor). Gemini pelo consumo real de novembro no Google Cloud (cerca de US$ 0,012 por coleta, a maior parte em raciocínio), com o preço dobrado de 2027, e DeepSeek no horário de pico. Desde 30/11/2026, o ChatGPT roda no gpt-6-luna sem raciocínio e sem busca, e a Perplexity no perplexity/sonar pela Agent API, com o custo por coleta medido pelo time (IT-4010).</p>
 
     <h3>Custo por coleta de cada motor (US$)</h3>
+    <p class="hint">Valores fixos, revisados pela equipe. A coluna em negrito é a usada no cálculo e segue o campo Busca na web. Com busca: custo total da coleta medido ou estimado pelo time a partir da página oficial de cada fornecedor (IT-3986, preços conferidos em 11/12/2026): OpenAI e Anthropic US$ 10 por mil buscas, xAI US$ 5 por mil, Google US$ 14 por mil consultas (cada coleta faz cerca de 2), mais os tokens dos resultados. A Perplexity e o Google AI Overview e AI Mode já buscam em qualquer caso.</p>
     <div class="tablewrap">
       <table class="costs" id="costtable">
-        <thead><tr><th>Motor</th><th>US$ por prompt</th></tr></thead>
+        <thead><tr><th>Motor</th><th>Sem busca</th><th>Com busca</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
 
     <div class="fields" style="margin-top:16px">
       <div class="field">
-        <label for="cc">Custo por crédito para a Ideal Track (US$)</label>
-        <input id="cc" type="number" value="0.0291" min="0" step="0.0001">
+        <span class="label" id="cc-label">Custo por crédito para a Ideal Track (US$)</span>
+        <output id="cc" class="calcout fixedval" aria-labelledby="cc-label">US$ 0,0291</output>
         <span class="hint">Um artigo completo consome 5 créditos (esboço 1 + artigo 4). A US$ 0,0291 por crédito, isso cobre US$ 0,1455: US$ 0,1163 do artigo, já medido, e até US$ 0,029 do esboço, ainda não medido. Supõe que o cliente gaste todos os créditos em artigos.</span>
       </div>
       <div class="field">
@@ -216,9 +228,9 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
         <span class="hint"><b>Boleto:</b> tarifa fixa de poucos reais por boleto pago, desprezível num plano Enterprise (0%). <b>Cartão de crédito:</b> a operadora retém cerca de 4% de cada cobrança.</span>
       </div>
       <div class="field">
-        <label for="gateway">Custo de cobrança (%)</label>
-        <input id="gateway" type="number" value="0" min="0" max="100" step="0.5">
-        <span class="hint">Preenchido pela forma de pagamento. Pode ser ajustado se o contrato com o banco ou a operadora for diferente.</span>
+        <span class="label" id="gateway-label">Custo de cobrança (%)</span>
+        <output id="gateway" class="calcout fixedval" aria-labelledby="gateway-label">0%</output>
+        <span class="hint">Definido pela forma de pagamento: 0% no boleto e 4% no cartão de crédito.</span>
       </div>
       <div class="field">
         <label for="infra">Infra base (R$/mês)</label>
@@ -257,7 +269,7 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
     <div class="bar"></div>
     <h2>05 · Limites e escopo</h2>
     <div class="notice">Margem de contribuição = (mensalidade com desconto – impostos – custo de cobrança – custos variáveis de uso – infraestrutura – suporte) ÷ mensalidade com desconto. <b>Não é lucro líquido:</b> não inclui CAC, comissões, pessoal fixo, implantação nem despesas corporativas. O piso não é preço de mercado nem política comercial aprovada.</div>
-    <div class="notice">A margem de 1,5× cobre o raciocínio do Gemini e o contexto do chat e do IdealAgent, que não aparecem nas respostas medidas, até termos o consumo real de produção. Os demais motores não têm esse custo oculto enquanto o raciocínio e a busca na web estiverem desligados. Se a busca for ligada em algum plano, ou se um modelo for trocado, os custos precisam ser revistos. Preços de fornecedores revisados em 04/12/2026 e sujeitos a mudança.</div>
+    <div class="notice">O Gemini usa o consumo real, que já inclui o raciocínio. A margem de 1,5× cobre o contexto do chat e do IdealAgent, que não aparecem nas respostas medidas, até termos o consumo real de produção. Os custos com busca de Claude, Grok e DeepSeek são estimativas a partir da página oficial; os de ChatGPT e Gemini foram medidos pelo time. Se um modelo for trocado, os custos precisam ser revistos. Preços de fornecedores revisados em 11/12/2026 e sujeitos a mudança.</div>
     <div class="controls">
       <button type="button" class="btn" onclick="window.print()">Imprimir / salvar proposta em PDF</button>
       <button type="button" class="btn secondary" onclick="location.reload()">Restaurar parâmetros</button>
@@ -270,14 +282,14 @@ button.btn.secondary{background:var(--brand-soft);color:var(--brand-soft-ink)}
 
 <script>
 const ENGINES=[
-  {id:'chatgpt',   name:'ChatGPT',            code:'GPT', cost:0.00017, on:true},
-  {id:'aio',       name:'Google AI Overview', code:'AIO', cost:0.00295, on:true},
-  {id:'aimode',    name:'Google AI Mode',     code:'AIM', cost:0.00295, on:true},
-  {id:'gemini',    name:'Gemini',             code:'GEM', cost:0.01175, on:true},
-  {id:'perplexity',name:'Perplexity',         code:'PPX', cost:0.00600, on:true},
-  {id:'claude',    name:'Claude',             code:'CLD', cost:0.00490, on:true},
-  {id:'grok',      name:'Grok',               code:'GRK', cost:0.00198, on:true},
-  {id:'deepseek',  name:'DeepSeek',           code:'DSK', cost:0.00070, on:true}
+  {id:'chatgpt',   name:'ChatGPT',            code:'GPT', cost:0.00017, costWeb:0.01150, on:true},
+  {id:'aio',       name:'Google AI Overview', code:'AIO', cost:0.00295, costWeb:0.00295, on:true},
+  {id:'aimode',    name:'Google AI Mode',     code:'AIM', cost:0.00295, costWeb:0.00295, on:true},
+  {id:'gemini',    name:'Gemini',             code:'GEM', cost:0.02400, costWeb:0.05200, on:true},
+  {id:'perplexity',name:'Perplexity',         code:'PPX', cost:0.00600, costWeb:0.00600, on:true},
+  {id:'claude',    name:'Claude',             code:'CLD', cost:0.00490, costWeb:0.03480, on:true},
+  {id:'grok',      name:'Grok',               code:'GRK', cost:0.00198, costWeb:0.01760, on:true},
+  {id:'deepseek',  name:'DeepSeek',           code:'DSK', cost:0.00070, costWeb:0.00240, on:true}
 ];
 const $=x=>document.getElementById(x), v=x=>Number($(x).value);
 const unit=x=>Number.isFinite(x)?x.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4,maximumFractionDigits:4}):'—';
@@ -295,25 +307,30 @@ ENGINES.forEach(e=>{
   b.addEventListener('click',()=>{e.on=!e.on;b.setAttribute('aria-pressed',e.on);calc();});
   grid.appendChild(b);
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td>${e.name}</td><td><input type="number" id="c-${e.id}" value="${e.cost}" min="0" step="0.00001" aria-label="Custo por prompt do ${e.name} em dólar"></td>`;
+  const usd=x=>'US$ '+x.toLocaleString('pt-BR',{minimumFractionDigits:5,maximumFractionDigits:5});
+  tr.innerHTML=`<td>${e.name}</td><td class="num" id="c-${e.id}">${usd(e.cost)}</td><td class="num" id="cw-${e.id}">${usd(e.costWeb)}</td>`;
   tbody.appendChild(tr);
-  tr.querySelector('input').addEventListener('input',ev=>{e.cost=Number(ev.target.value);calc();});
 });
 $('all').addEventListener('click',()=>{ENGINES.forEach(e=>{e.on=true;$('eng-'+e.id).setAttribute('aria-pressed',true)});calc();});
 $('none').addEventListener('click',()=>{ENGINES.forEach(e=>{e.on=false;$('eng-'+e.id).setAttribute('aria-pressed',false)});calc();});
 
-const ids=['discount','prompts','freq','days','reps','credits','cc','fx','fxtax','tax','gateway','infra','support','margin','manager'];
+const CC=0.0291;
+const ids=['discount','prompts','freq','days','reps','credits','fx','fxtax','tax','infra','support','margin','manager'];
 
 function calc(){
   const discount=v('discount')/100;
   const fxEff=v('fx')*(1+v('fxtax')/100);
   const factor=v('days')/30;
   const collections=v('prompts')*v('reps')*v('freq')*factor;
-  const rate=v('tax')/100+v('gateway')/100, min=v('margin')/100;
+  const gw=$('paymethod').value==='cartao'?4:0;
+  $('gateway').textContent=gw+'%';
+  const rate=v('tax')/100+gw/100, min=v('margin')/100;
+  const web=$('websearch').value==='on';
+  const ec=e=>web?e.costWeb:e.cost;
   const sel=ENGINES.filter(e=>e.on);
-  const perEngine=sel.map(e=>({name:e.name,value:e.cost*fxEff*collections}));
+  const perEngine=sel.map(e=>({name:e.name,value:ec(e)*fxEff*collections}));
   const monitor=perEngine.reduce((a,b)=>a+b.value,0);
-  const credits=v('credits')*factor*v('cc')*fxEff;
+  const credits=v('credits')*factor*CC*fxEff;
   const infra=v('infra')*factor, support=v('support')*factor;
   const fixed=monitor+credits+infra+support;
   const floor=1-rate-min>0?fixed/(1-rate-min):NaN;
@@ -321,15 +338,17 @@ function calc(){
   $('base').textContent=money(base);
   const price=base*(1-discount), tax=price*rate, total=tax+fixed;
   const contribution=price-total, margin=price>0?contribution/price:NaN;
-  const creditPrice=1-rate-min>0?v('cc')*fxEff/(1-rate-min)*(1-discount):NaN;
+  const creditPrice=1-rate-min>0?CC*fxEff/(1-rate-min)*(1-discount):NaN;
   $('credit-price').textContent=money(creditPrice);
   const maxdisc=base>0&&Number.isFinite(floor)?Math.max(0,1-floor/base):NaN;
 
-  ENGINES.forEach(e=>{$('co-'+e.id).textContent=unit(e.cost*fxEff*v('reps'))+' por prompt'});
+  ENGINES.forEach(e=>{$('c-'+e.id).style.fontWeight=web?'':'750';$('cw-'+e.id).style.fontWeight=web?'750':'';});
+  $('websearch-hint').textContent=web?'Os motores pesquisam na web antes de responder. O custo de cada coleta sobe de 3 a 70 vezes, conforme o motor.':'Os motores respondem só com o conhecimento do modelo. A Perplexity e o Google AI Overview e AI Mode buscam mesmo assim.';
+  ENGINES.forEach(e=>{$('co-'+e.id).textContent=unit(ec(e)*fxEff*v('reps'))+' por prompt'});
   $('engine-count').textContent=sel.length===1?'1 motor selecionado':`${sel.length} motores selecionados`;
 
   const valid=Number.isFinite(base)&&base>0&&discount>=0&&discount<1&&v('prompts')>0&&v('reps')>=1&&v('days')>=1&&sel.length>0&&v('fx')>0
-    &&ids.every(id=>Number.isFinite(v(id))&&v(id)>=0)&&ENGINES.every(e=>Number.isFinite(e.cost)&&e.cost>=0)
+    &&ids.every(id=>Number.isFinite(v(id))&&v(id)>=0)&&ENGINES.every(e=>Number.isFinite(e.cost)&&e.cost>=0&&Number.isFinite(e.costWeb)&&e.costWeb>=0)
     &&rate+min<1&&v('manager')<=99;
 
   let status,cls='';
@@ -358,7 +377,7 @@ function calc(){
     line(`Créditos do plano (${n(v('credits')*factor)} × ${money(creditPrice)}; avulso R$ 0,50)`,money(creditPrice*v('credits')*factor),'sub')+
     line('Receita bruta proposta no período (com desconto)',money(price))+
     line('Impostos e custo de cobrança',money(tax))+
-    line('Monitoramento',money(monitor))+
+    line(`Monitoramento (busca na web ${web?'ligada':'desligada'})`,money(monitor))+
     perEngine.map(p=>line(p.name,money(p.value),'sub')).join('')+
     line('Custo dos créditos do plano',money(credits))+
     line('Infraestrutura',money(infra))+
@@ -369,7 +388,8 @@ function calc(){
     line('Margem de contribuição',pct(margin),'total');
 }
 ids.forEach(id=>$(id).addEventListener('input',calc));
-$('paymethod').addEventListener('change',()=>{$('gateway').value=$('paymethod').value==='cartao'?4:0;calc();});
+$('websearch').addEventListener('change',calc);
+$('paymethod').addEventListener('change',calc);
 calc();
 </script>
 </body>
